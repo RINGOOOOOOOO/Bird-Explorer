@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>鸟类声音探索器</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        text-align: center;
+        color: white;
+        margin-bottom: 30px;
+        font-size: 2.5em;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .search-section {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        margin-bottom: 30px;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 600;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+      }
+
+      button {
+        flex: 1;
+        padding: 15px 30px;
+        font-size: 16px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+        text-transform: uppercase;
+      }
+
+      .search-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .search-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      .random-btn {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+      }
+
+      .random-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none !important;
+      }
+
+      .loading {
+        text-align: center;
+        color: white;
+        font-size: 1.2em;
+        margin: 20px 0;
+      }
+
+      .results {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 25px;
+        margin-top: 30px;
+      }
+
+      .bird-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s;
+      }
+
+      .bird-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+
+      .bird-name {
+        font-size: 1.4em;
+        color: #667eea;
+        margin-bottom: 10px;
+        font-weight: 700;
+      }
+
+      .bird-info {
+        margin: 10px 0;
+        color: #555;
+        line-height: 1.6;
+      }
+
+      .bird-info strong {
+        color: #333;
+      }
+
+      .audio-player {
+        width: 100%;
+        margin: 15px 0;
+        border-radius: 8px;
+      }
+
+      .spectrogram {
+        width: 100%;
+        border-radius: 8px;
+        margin-top: 10px;
+        cursor: pointer;
+        transition: transform 0.3s;
+      }
+
+      .spectrogram:hover {
+        transform: scale(1.02);
+      }
+
+      .error {
+        background: #ff4444;
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin: 20px 0;
+        text-align: center;
+      }
+
+      .no-results {
+        background: white;
+        padding: 40px;
+        border-radius: 15px;
+        text-align: center;
+        color: #666;
+        font-size: 1.2em;
+      }
+
+      .link-btn {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 8px 15px;
+        background: #667eea;
+        color: white;
+        text-decoration: none;
+        border-radius: 5px;
+        font-size: 0.9em;
+        transition: background 0.3s;
+      }
+
+      .link-btn:hover {
+        background: #5568d3;
+      }
+
+      .cors-notice {
+        background: #fff3cd;
+        border: 2px solid #ffc107;
+        color: #856404;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        line-height: 1.6;
+      }
+
+      .cors-notice strong {
+        display: block;
+        margin-bottom: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🐦 鸟类声音探索器 🎵</h1>
+
+      <div class="cors-notice">
+        <strong>⚠️ 使用说明：</strong>
+        由于 CORS 限制，此应用需要通过本地服务器或在线托管运行。建议使用 VS Code
+        的 Live Server 插件，或将代码上传到 GitHub Pages。直接双击打开 HTML
+        文件可能无法正常工作。
+      </div>
+
+      <div class="search-section">
+        <div class="form-group">
+          <label for="birdName">鸟类名称（英文）</label>
+          <input
+            type="text"
+            id="birdName"
+            placeholder="例如: robin, sparrow, eagle, nightingale"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="country">国家/地区（英文）</label>
+          <input
+            type="text"
+            id="country"
+            placeholder="例如: china, usa, brazil, japan"
+          />
+        </div>
+
+        <div class="button-group">
+          <button class="search-btn" id="searchBtn">🔍 搜索鸟类</button>
+          <button class="random-btn" id="randomBtn">🎲 随机鸟叫声</button>
+        </div>
+      </div>
+
+      <div id="loadingDiv" class="loading" style="display: none">
+        正在加载数据...
+      </div>
+
+      <div id="errorDiv" class="error" style="display: none"></div>
+
+      <div id="results" class="results"></div>
+    </div>
+
+    <script>
+      // API 处理类
+      class XenoCantoAPI {
+        constructor() {
+          // 使用 CORS 代理服务器
+          this.corsProxy = "https://api.allorigins.win/raw?url=";
+          this.baseURL = "https://xeno-canto.org/api/2/recordings";
+        }
+
+        // 构建查询参数
+        buildQuery(birdName, country) {
+          const queries = [];
+
+          if (birdName && birdName.trim()) {
+            queries.push(birdName.trim());
+          }
+
+          if (country && country.trim()) {
+            queries.push(`cnt:"${country.trim()}"`);
+          }
+
+          return queries.join(" ");
+        }
+
+        // 搜索鸟类
+        async searchBirds(birdName, country) {
+          const query = this.buildQuery(birdName, country);
+
+          if (!query) {
+            throw new Error("请至少输入鸟类名称或国家");
+          }
+
+          const apiUrl = `${this.baseURL}?query=${encodeURIComponent(query)}`;
+          const url = `${this.corsProxy}${encodeURIComponent(apiUrl)}`;
+
+          try {
+            const response = await fetch(url, {
+              method: "GET",
+              headers: {
+                Accept: "application/json",
+              },
+            });
+
+            if (!response.ok) {
+              throw new Error(`HTTP 错误: ${response.status}`);
+            }
+
+            const data = await response.json();
+            return data;
+          } catch (error) {
+            console.error("搜索错误:", error);
+            throw error;
+          }
+        }
+
+        // 获取随机鸟类声音
+        async getRandomBird() {
+          // 使用一些热门的鸟类查询
+          const popularBirds = [
+            "nightingale",
+            "robin",
+            "sparrow",
+            "blackbird",
+            "thrush",
+            "warbler",
+            "finch",
+            "canary",
+          ];
+          const randomBird =
+            popularBirds[Math.floor(Math.random() * popularBirds.length)];
+
+          const apiUrl = `${this.baseURL}?query=${randomBird}`;
+          const url = `${this.corsProxy}${encodeURIComponent(apiUrl)}`;
+
+          try {
+            const response = await fetch(url, {
+              method: "GET",
+              headers: {
+                Accept: "application/json",
+              },
+            });
+
+            if (!response.ok) {
+              throw new Error(`HTTP 错误: ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            // 从结果中随机选择一个
+            if (data.recordings && data.recordings.length > 0) {
+              const randomIndex = Math.floor(
+                Math.random() * Math.min(data.recordings.length, 30)
+              );
+              data.recordings = [data.recordings[randomIndex]];
+            }
+
+            return data;
+          } catch (error) {
+            console.error("获取随机鸟类错误:", error);
+            throw error;
+          }
+        }
+      }
+
+      // UI 处理类
+      class BirdExplorerUI {
+        constructor() {
+          this.resultsDiv = document.getElementById("results");
+          this.loadingDiv = document.getElementById("loadingDiv");
+          this.errorDiv = document.getElementById("errorDiv");
+        }
+
+        showLoading() {
+          this.loadingDiv.style.display = "block";
+          this.errorDiv.style.display = "none";
+          this.resultsDiv.innerHTML = "";
+        }
+
+        hideLoading() {
+          this.loadingDiv.style.display = "none";
+        }
+
+        showError(message) {
+          this.errorDiv.textContent = message;
+          this.errorDiv.style.display = "block";
+          this.hideLoading();
+        }
+
+        displayResults(data) {
+          this.hideLoading();
+          this.resultsDiv.innerHTML = "";
+
+          if (!data.recordings || data.recordings.length === 0) {
+            this.resultsDiv.innerHTML =
+              '<div class="no-results">未找到相关鸟类录音，请尝试其他搜索条件</div>';
+            return;
+          }
+
+          // 限制显示前20个结果
+          const recordings = data.recordings.slice(0, 20);
+
+          recordings.forEach((bird) => {
+            const card = this.createBirdCard(bird);
+            this.resultsDiv.appendChild(card);
+          });
+        }
+
+        createBirdCard(bird) {
+          const card = document.createElement("div");
+          card.className = "bird-card";
+
+          // 处理音频 URL
+          const audioUrl = bird.file.startsWith("//")
+            ? `https:${bird.file}`
+            : bird.file;
+          const spectrogramUrl =
+            bird.sono && bird.sono.small
+              ? bird.sono.small.startsWith("//")
+                ? `https:${bird.sono.small}`
+                : bird.sono.small
+              : "";
+
+          card.innerHTML = `
+                    <div class="bird-name">${bird.en || bird.gen} ${
+            bird.sp || ""
+          }</div>
+                    <div class="bird-info"><strong>学名:</strong> ${bird.gen} ${
+            bird.sp
+          }</div>
+                    <div class="bird-info"><strong>地点:</strong> ${
+                      bird.loc
+                    }, ${bird.cnt}</div>
+                    <div class="bird-info"><strong>录制时间:</strong> ${
+                      bird.date
+                    }</div>
+                    <div class="bird-info"><strong>录音者:</strong> ${
+                      bird.rec
+                    }</div>
+                    ${
+                      bird.type
+                        ? `<div class="bird-info"><strong>声音类型:</strong> ${bird.type}</div>`
+                        : ""
+                    }
+                    ${
+                      bird.length
+                        ? `<div class="bird-info"><strong>时长:</strong> ${bird.length}</div>`
+                        : ""
+                    }
+                    
+                    <audio class="audio-player" controls preload="metadata">
+                        <source src="${audioUrl}" type="audio/mpeg">
+                        您的浏览器不支持音频播放
+                    </audio>
+                    
+                    ${
+                      spectrogramUrl
+                        ? `<img src="${spectrogramUrl}" alt="声谱图" class="spectrogram" loading="lazy">`
+                        : ""
+                    }
+                    
+                    <a href="https://xeno-canto.org/${
+                      bird.id
+                    }" target="_blank" class="link-btn">查看详情 ↗</a>
+                `;
+
+          return card;
+        }
+      }
+
+      // 应用主控制器
+      class BirdExplorerApp {
+        constructor() {
+          this.api = new XenoCantoAPI();
+          this.ui = new BirdExplorerUI();
+          this.initEventListeners();
+        }
+
+        initEventListeners() {
+          const searchBtn = document.getElementById("searchBtn");
+          const randomBtn = document.getElementById("randomBtn");
+          const birdNameInput = document.getElementById("birdName");
+          const countryInput = document.getElementById("country");
+
+          // 搜索按钮点击事件
+          searchBtn.addEventListener("click", () => {
+            this.handleSearch();
+          });
+
+          // 随机按钮点击事件
+          randomBtn.addEventListener("click", () => {
+            this.handleRandom();
+          });
+
+          // 回车键触发搜索
+          birdNameInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+              this.handleSearch();
+            }
+          });
+
+          countryInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+              this.handleSearch();
+            }
+          });
+        }
+
+        async handleSearch() {
+          const birdName = document.getElementById("birdName").value;
+          const country = document.getElementById("country").value;
+
+          if (!birdName.trim() && !country.trim()) {
+            this.ui.showError("请至少输入鸟类名称或国家");
+            return;
+          }
+
+          this.ui.showLoading();
+
+          try {
+            const data = await this.api.searchBirds(birdName, country);
+            this.ui.displayResults(data);
+          } catch (error) {
+            this.ui.showError(
+              "搜索失败。请确保通过本地服务器运行此应用，或检查网络连接"
+            );
+            console.error("详细错误:", error);
+          }
+        }
+
+        async handleRandom() {
+          this.ui.showLoading();
+
+          try {
+            const data = await this.api.getRandomBird();
+            this.ui.displayResults(data);
+          } catch (error) {
+            this.ui.showError(
+              "获取随机鸟叫声失败。请确保通过本地服务器运行此应用"
+            );
+            console.error("详细错误:", error);
+          }
+        }
+      }
+
+      // 初始化应用
+      document.addEventListener("DOMContentLoaded", () => {
+        new BirdExplorerApp();
+      });
+    </script>
+  </body>
+</html>
